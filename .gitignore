@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.bin
+*_strings.txt
+re/work/
+backups/
+my-sounds/
+presets/
+.idea/
+.vscode/

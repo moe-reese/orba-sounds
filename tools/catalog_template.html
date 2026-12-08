@@ -1,0 +1,313 @@
+<title>Orba 1 Sound Library</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a masthead whose part counters double as filters, a sticky filter bar, then one card grid per part. */
+:root {
+  --bg: #f2f1f5; --surface: #ffffff; --raised: #f8f7fb; --fg: #1d1b24; --muted: #625f72; --line: #dcd9e4;
+  --accent: #5a3ff0; --accent-fg: #ffffff; --led: #22b866; --led-glow: rgba(34, 184, 102, .35);
+  --lead: #cf2f68; --chords: #b56c00; --bass: #0b847e; --drums: #5f49ee;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131218; --surface: #1c1b22; --raised: #23222b; --fg: #ecebf3; --muted: #a3a0b2; --line: #302e3a;
+    --accent: #9a8aff; --accent-fg: #131218; --led: #4be08f; --led-glow: rgba(75, 224, 143, .45);
+    --lead: #ff74a3; --chords: #f4b04a; --bass: #43d2c8; --drums: #a597ff; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131218; --surface: #1c1b22; --raised: #23222b; --fg: #ecebf3; --muted: #a3a0b2; --line: #302e3a;
+  --accent: #9a8aff; --accent-fg: #131218; --led: #4be08f; --led-glow: rgba(75, 224, 143, .45);
+  --lead: #ff74a3; --chords: #f4b04a; --bass: #43d2c8; --drums: #a597ff; color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1180px; margin: 0 auto; }
+.p-Lead { --part: var(--lead); } .p-Chords { --part: var(--chords); } .p-Bass { --part: var(--bass); } .p-Drums { --part: var(--drums); }
+
+/* Masthead */
+.mast { display: grid; gap: 20px; padding-block: 36px 20px; }
+.eyebrow { font: 500 12px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 5vw, 46px); line-height: 1.05; margin: 6px 0 0; text-wrap: balance; letter-spacing: -.01em; }
+.lede { margin: 0; max-width: 68ch; color: var(--muted); }
+.parts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.partbtn {
+  display: grid; gap: 4px; text-align: left; padding: 14px 16px; border-radius: var(--radius); cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); color: var(--fg); font: inherit;
+}
+.partbtn .n { font: 700 28px/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--part); }
+.partbtn .l { font-weight: 600; }
+.partbtn .s { font-size: 12.5px; color: var(--muted); min-height: 1.5em; }
+.partbtn[aria-pressed="true"] { border-color: var(--part); box-shadow: inset 0 0 0 1px var(--part); }
+.partbtn:hover { border-color: var(--part); }
+
+/* Filter bar */
+.bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  display: grid; gap: 10px; padding-block: 12px; border-bottom: 1px solid var(--line);
+}
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.search { flex: 1 1 260px; min-width: 0; position: relative; }
+.search input {
+  width: 100%; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; padding: 9px 12px;
+}
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { font: 500 13px var(--font-body); color: var(--muted); background: none; border: 0; padding: 8px 12px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.tags { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.tag {
+  flex: none; font: 500 12.5px var(--font-mono); color: var(--muted); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer;
+}
+.tag[aria-pressed="true"] { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
+.count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Sections and cards */
+section { padding-top: 28px; }
+section > h2 { display: flex; align-items: baseline; gap: 10px; font: 700 22px/1.2 var(--font-display); margin: 0 0 4px; }
+section > h2 .num { font: 500 13px var(--font-mono); color: var(--muted); }
+section > h2::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--part); align-self: center; }
+.secnote { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; max-width: 80ch; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.card {
+  display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 16px 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.card.current { border-color: var(--led); box-shadow: 0 0 0 1px var(--led), 0 0 18px -6px var(--led-glow); }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 20px; }
+.partlabel { font: 500 11.5px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--part); }
+.onorba { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--fg); }
+.onorba i { width: 8px; height: 8px; border-radius: 50%; background: var(--led); box-shadow: 0 0 8px var(--led-glow); }
+.card h3 { margin: 0; font: 700 19px/1.2 var(--font-display); text-wrap: balance; overflow-wrap: anywhere; }
+.desc { margin: 0; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere; }
+.voices { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.voices .v { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--part); }
+.voices .v.cym { border-radius: 2px; transform: rotate(45deg) scale(.85); }
+.voices .v.shk { border-radius: 3px; width: 7px; height: 13px; }
+.voices .v.on { background: var(--part); }
+.voices .gap { width: 6px; }
+.voices .vl { margin-left: 6px; font-variant-numeric: tabular-nums; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.kind { font-weight: 600; border-radius: 4px; padding: 1px 6px; background: var(--raised); border: 1px solid var(--line); color: var(--fg); }
+.kind.warn { border-color: var(--chords); color: var(--chords); }
+.meta .t { font-family: var(--font-mono); }
+.actions { margin-top: auto; padding-top: 6px; display: grid; gap: 6px; }
+.copy {
+  justify-self: start; font: 500 13px var(--font-body); color: var(--accent); background: none; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px;
+}
+.copy:hover { border-color: var(--accent); }
+.copy.done { color: var(--led); border-color: var(--led); }
+.cmd { width: 100%; font: 12px var(--font-mono); color: var(--fg); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+.empty { padding: 40px 0; color: var(--muted); }
+.empty button { font: inherit; color: var(--accent); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; }
+
+/* How-to */
+.howto { margin-top: 40px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: grid; gap: 8px; max-width: 860px; }
+.howto h2 { margin: 0; font: 700 18px var(--font-display); }
+.howto p { margin: 0; color: var(--muted); font-size: 14px; }
+.howto code { font: 12.5px var(--font-mono); background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+.foot { margin-top: 24px; font-size: 12.5px; color: var(--muted); }
+
+@media (max-width: 640px) {
+  .parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bar { position: static; }
+}
+@media (prefers-reduced-motion: no-preference) { .copy, .partbtn, .tag { transition: border-color .15s, background-color .15s, color .15s; } }
+</style>
+
+<div class="wrap">
+  <header class="mast">
+    <div>
+      <div class="eyebrow" id="eyebrow">Artiphon factory library</div>
+      <h1>Orba 1 Sound Library</h1>
+    </div>
+    <p class="lede" id="lede"></p>
+    <div class="parts" id="parts" role="group" aria-label="Filter by part"></div>
+  </header>
+
+  <div class="bar">
+    <div class="row">
+      <div class="search"><input id="q" type="search" placeholder="Search names, descriptions, tags" aria-label="Search sounds" autocomplete="off"></div>
+      <div class="seg" id="kind" role="group" aria-label="Filter by kind">
+        <button type="button" data-k="all" aria-pressed="true">All kinds</button>
+        <button type="button" data-k="synth" aria-pressed="false">Synth</button>
+        <button type="button" data-k="sampled" aria-pressed="false">Sample-era</button>
+      </div>
+      <span class="count" id="count" aria-live="polite"></span>
+    </div>
+    <div class="tags" id="tags" role="group" aria-label="Filter by tag"></div>
+  </div>
+
+  <main id="list"></main>
+
+  <aside class="howto">
+    <h2>Loading a sound onto your Orba</h2>
+    <p>Press <b>Copy load command</b> on a sound and paste it into PowerShell. The sound changes right away.
+       To keep it, turn the Orba off with its power button and on again: the Orba saves its current sounds when it powers off.</p>
+    <p>Any Lead, Chords or Bass sound fits any of those three parts: change the part name in the command.
+       To go back to the previous sound, replace the sound name with <code>--undo</code>.</p>
+    <p id="toolpath"></p>
+  </aside>
+  <p class="foot" id="foot"></p>
+</div>
+
+<script>
+const DATA = __DATA__;
+const PARTS = ["Lead", "Chords", "Bass", "Drums"];
+const state = { part: "all", q: "", tag: null, kind: "all" };
+const $ = (id) => document.getElementById(id);
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") el.className = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
+  return el;
+}
+
+function command(s) {
+  return `python "${DATA.tool}" ${s.part} "${s.name.replace(/"/g, '\\"')}"`;
+}
+
+function matches(s) {
+  if (state.part !== "all" && s.part !== state.part) return false;
+  if (state.kind !== "all" && s.kind !== state.kind) return false;
+  if (state.tag && !s.tags.includes(state.tag)) return false;
+  if (state.q) {
+    const hay = `${s.name} ${s.desc} ${s.tags.join(" ")} ${s.artist}`.toLowerCase();
+    if (!state.q.toLowerCase().split(/\s+/).every((w) => hay.includes(w))) return false;
+  }
+  return true;
+}
+
+function voices(s) {
+  const kinds = ["drum", "drum", "drum", "drum", "drum", "cym", "cym", "cym", "shk"];
+  const names = ["Drum 1", "Drum 2", "Drum 3", "Drum 4", "Drum 5", "Cymbal 1", "Cymbal 2", "Cymbal 3", "Shaker"];
+  const on = s.voices.filter(Boolean).length;
+  const dots = [];
+  kinds.forEach((k, i) => {
+    if (i === 5 || i === 8) dots.push(h("span", { class: "gap" }));
+    dots.push(h("span", { class: `v ${k === "drum" ? "" : k} ${s.voices[i] ? "on" : ""}`, title: `${names[i]}: ${s.voices[i] ? "plays" : "silent"}` }));
+  });
+  return h("div", { class: "voices", role: "img", "aria-label": `${on} of 9 synth voices play` }, dots, h("span", { class: "vl" }, `${on} of 9 voices`));
+}
+
+function card(s) {
+  const kindLabel = s.part === "Drums"
+    ? (s.compatible ? "synth kit" : "needs samples")
+    : (s.kind === "sampled" ? "sample-era" : "synth");
+  const meta = h("div", { class: "meta" },
+    h("span", { class: `kind ${s.compatible ? "" : "warn"}`, title: s.kind === "sampled" && s.part !== "Drums"
+      ? "Originally also used recorded samples. On Orba 1 only the synth version plays, which may sound simpler." : null }, kindLabel),
+    s.partial ? h("span", { class: "kind", title: "3 older settings (pan by note, pan randomize, filter resonance key) have no place on Orba 1" }, "partial") : null,
+    s.tags.map((t) => h("span", { class: "t" }, t)),
+    s.artist ? h("span", {}, `by ${s.artist}`) : null);
+  const cmdInput = h("input", { class: "cmd", readonly: "", value: command(s), "aria-label": `Load command for ${s.name}` });
+  cmdInput.hidden = true;
+  const btn = h("button", { type: "button", class: "copy", onclick: async () => {
+    try {
+      await navigator.clipboard.writeText(command(s));
+      btn.textContent = "Copied"; btn.classList.add("done");
+      setTimeout(() => { btn.textContent = "Copy load command"; btn.classList.remove("done"); }, 1600);
+    } catch (e) {
+      cmdInput.hidden = false; cmdInput.focus(); cmdInput.select();
+    }
+  } }, "Copy load command");
+  return h("article", { class: `card p-${s.part} ${s.current ? "current" : ""}` },
+    h("div", { class: "top" }, h("span", { class: "partlabel" }, s.part),
+      s.current ? h("span", { class: "onorba" }, h("i"), "On your Orba") : null),
+    h("h3", {}, s.name),
+    s.desc ? h("p", { class: "desc" }, s.desc) : null,
+    s.part === "Drums" ? voices(s) : null,
+    meta,
+    h("div", { class: "actions" }, btn, cmdInput));
+}
+
+function renderParts() {
+  const box = $("parts"); box.replaceChildren();
+  for (const p of PARTS) {
+    const all = DATA.sounds.filter((s) => s.part === p);
+    const cur = all.find((s) => s.current);
+    box.append(h("button", { type: "button", class: `partbtn p-${p}`, "aria-pressed": String(state.part === p),
+      onclick: () => setPart(state.part === p ? "all" : p) },
+      h("span", { class: "n" }, String(all.length)), h("span", { class: "l" }, p),
+      h("span", { class: "s" }, cur ? `On your Orba: ${cur.name}` : " ")));
+  }
+}
+
+function renderTags() {
+  const counts = {};
+  DATA.sounds.filter((s) => state.part === "all" || s.part === state.part)
+    .forEach((s) => s.tags.forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 24).map(([t]) => t);
+  if (state.tag && !top.includes(state.tag)) top.unshift(state.tag);
+  $("tags").replaceChildren(...top.map((t) => h("button", { type: "button", class: "tag", "aria-pressed": String(state.tag === t),
+    onclick: () => { state.tag = state.tag === t ? null : t; render(); } }, t)));
+}
+
+function render() {
+  renderParts(); renderTags();
+  document.querySelectorAll("#kind button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === state.kind)));
+  const list = $("list"); list.replaceChildren();
+  const shown = DATA.sounds.filter(matches);
+  $("count").textContent = `${shown.length} of ${DATA.sounds.length} sounds`;
+  if (!shown.length) {
+    list.append(h("p", { class: "empty" }, "No sounds match these filters. ",
+      h("button", { type: "button", onclick: () => { Object.assign(state, { part: "all", q: "", tag: null, kind: "all" }); $("q").value = ""; history.replaceState(null, "", " "); render(); } }, "Clear all filters")));
+    return;
+  }
+  for (const p of PARTS) {
+    const items = shown.filter((s) => s.part === p).sort((a, b) => (b.current - a.current) || a.name.localeCompare(b.name));
+    if (!items.length) continue;
+    const note = p === "Drums" && DATA.left_out.length
+      ? `Each kit has 5 synth drums, 3 synth cymbals and a shaker; the dots show which of them play. Left out because they rely on recorded samples an Orba 1 cannot play: ${DATA.left_out.join(", ")}.`
+      : p !== "Drums" ? "Sample-era sounds originally also used recorded samples; on Orba 1 their synth version plays." : null;
+    list.append(h("section", { class: `p-${p}`, "aria-label": p },
+      h("h2", {}, p, h("span", { class: "num" }, `${items.length}`)),
+      note ? h("p", { class: "secnote" }, note) : null,
+      h("div", { class: "grid" }, items.map(card))));
+  }
+}
+
+function setPart(p) {
+  state.part = p;
+  if (state.tag && !DATA.sounds.some((s) => (p === "all" || s.part === p) && s.tags.includes(state.tag))) state.tag = null;
+  history.replaceState(null, "", p === "all" ? " " : `#${p.toLowerCase()}`);
+  render();
+}
+
+function fromHash() {
+  const p = PARTS.find((x) => `#${x.toLowerCase()}` === location.hash);
+  state.part = p || "all"; render();
+}
+
+$("q").addEventListener("input", (e) => { state.q = e.target.value.trim(); render(); });
+document.querySelectorAll("#kind button").forEach((b) => b.addEventListener("click", () => { state.kind = b.dataset.k; render(); }));
+window.addEventListener("hashchange", fromHash);
+
+const cur = DATA.sounds.filter((s) => s.current).map((s) => `${s.part}: ${s.name}`);
+$("lede").textContent = (DATA.show_all
+    ? `All ${DATA.total} factory sounds in the Artiphon library; kits marked “needs samples” are sparse or silent on an Orba 1. `
+    : `${DATA.sounds.length} factory sounds that work on an Orba 1, from the ${DATA.total}-sound Artiphon library. `)
+  + (cur.length ? `Your Orba currently has ${cur.join(" · ")}.` : "");
+$("toolpath").textContent = `Commands use the loader at ${DATA.tool}.`;
+$("foot").textContent = `Generated ${DATA.generated} by make_catalog.py. ${DATA.device_note}`;
+fromHash();
+</script>

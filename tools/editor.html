@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orba 1 Sound Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #f2f1f5; --surface: #ffffff; --raised: #f8f7fb; --fg: #1d1b24; --muted: #625f72; --line: #dcd9e4;
+  --accent: #5a3ff0; --accent-fg: #ffffff; --led: #22b866; --led-glow: rgba(34, 184, 102, .35); --warn: #b3261e;
+  --lead: #cf2f68; --chords: #b56c00; --bass: #0b847e; --drums: #5f49ee;
+  --track: #e4e1ea;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131218; --surface: #1c1b22; --raised: #23222b; --fg: #ecebf3; --muted: #a3a0b2; --line: #302e3a;
+    --accent: #9a8aff; --accent-fg: #131218; --led: #4be08f; --led-glow: rgba(75, 224, 143, .45); --warn: #ff8a80;
+    --lead: #ff74a3; --chords: #f4b04a; --bass: #43d2c8; --drums: #a597ff; --track: #2d2b37; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--font-body); }
+body[data-part="Lead"] { --part: var(--lead); }
+body[data-part="Chords"] { --part: var(--chords); }
+body[data-part="Bass"] { --part: var(--bass); }
+body[data-part="Drums"] { --part: var(--drums); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { display: grid; grid-template-columns: 290px 1fr; grid-template-rows: auto 1fr; height: 100vh; }
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 22px; padding: 12px 20px;
+  border-bottom: 1px solid var(--line); background: var(--surface); }
+.brand { font: 700 19px/1 var(--font-display); letter-spacing: -.01em; white-space: nowrap; }
+.brand small { display: block; font: 500 11px/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.parts { display: flex; gap: 6px; }
+.parts button { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--raised); font-weight: 600; }
+.parts button i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.parts button[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: var(--surface); }
+.parts button[aria-pressed="true"] i { background: var(--surface); }
+.conn { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.conn .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.conn.ok .dot { background: var(--led); box-shadow: 0 0 0 4px var(--led-glow); }
+.conn.bad { color: var(--warn); } .conn.bad .dot { background: var(--warn); }
+.conn.busy .dot { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent); }
+
+aside { border-right: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; min-height: 0; }
+aside .top { padding: 14px 14px 8px; }
+aside h2 { font: 700 15px var(--font-display); margin: 0 0 8px; }
+.search { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); }
+.list { overflow-y: auto; padding: 0 8px 16px; flex: 1; }
+.list h3 { font: 500 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  margin: 14px 8px 4px; position: sticky; top: 0; background: var(--surface); padding: 4px 0; }
+.snd { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 6px; }
+.snd:hover { background: var(--raised); }
+.snd .n { font-weight: 500; }
+.snd .m { font-size: 11.5px; color: var(--muted); }
+.snd[aria-current="true"] { background: color-mix(in srgb, var(--part) 14%, transparent); }
+.snd[aria-current="true"] .n { color: var(--part); font-weight: 600; }
+.list .none { color: var(--muted); font-size: 13px; padding: 4px 8px; }
+
+main { overflow-y: auto; min-height: 0; padding: 18px 24px 60px; }
+.titlebar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; }
+.titlebar .eyebrow { font: 500 11.5px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--part); }
+.titlebar h1 { margin: 2px 0 0; font: 700 30px/1.1 var(--font-display); letter-spacing: -.01em; }
+.titlebar h1 .edited { font: 500 13px var(--font-body); color: var(--muted); margin-left: 8px; vertical-align: middle; }
+.actions { margin-left: auto; display: flex; gap: 8px; }
+.btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
+.btn:hover { background: var(--raised); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: .45; cursor: default; }
+.hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; max-width: 90ch; }
+.banner { margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.banner.err { border-color: var(--warn); color: var(--warn); }
+.banner .grow { flex: 1; min-width: 200px; }
+.banner input { padding: 7px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--raised); }
+.banner input.name { width: 220px; } .banner input.desc { flex: 1; min-width: 200px; }
+[hidden] { display: none !important; }
+
+.jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 14px; }
+.jump a { font-size: 12.5px; color: var(--muted); text-decoration: none; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+.jump a:hover { color: var(--fg); }
+.cols { columns: 340px; column-gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px 12px;
+  scroll-margin-top: 12px; break-inside: avoid; margin: 0 0 14px; display: flow-root; }
+.card h2 { margin: 0; font: 700 17px var(--font-display); display: flex; align-items: center; gap: 8px; }
+.card h2 .chg { font: 500 11px var(--font-mono); color: var(--part); }
+.card .help { color: var(--muted); font-size: 12.5px; margin: 2px 0 10px; }
+.env { display: block; width: 100%; height: 54px; margin: 0 0 8px; }
+.env path.fill { fill: color-mix(in srgb, var(--part) 16%, transparent); }
+.env path.stroke { fill: none; stroke: var(--part); stroke-width: 2; stroke-linejoin: round; }
+.env line { stroke: var(--line); }
+
+.row { display: grid; grid-template-columns: 150px 1fr 52px; align-items: center; gap: 10px; padding: 3px 0; }
+.row label { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; user-select: none; }
+.row.changed label::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--part); margin-left: 6px; vertical-align: middle; }
+.row input[type=number] { width: 52px; padding: 3px 4px; text-align: right; font: 12.5px var(--font-mono);
+  border: 1px solid transparent; border-radius: 5px; background: none; -moz-appearance: textfield; }
+.row input[type=number]::-webkit-inner-spin-button { display: none; }
+.row input[type=number]:hover, .row input[type=number]:focus { border-color: var(--line); background: var(--raised); }
+
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: none; margin: 0; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--track) var(--a), var(--part) var(--a), var(--part) var(--b), var(--track) var(--b)); }
+input[type=range]::-moz-range-track { height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--track) var(--a), var(--part) var(--a), var(--part) var(--b), var(--track) var(--b)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%;
+  background: var(--surface); border: 2px solid var(--part); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--part); }
+
+.seg { display: flex; flex-wrap: wrap; gap: 3px; }
+.seg button { min-width: 30px; padding: 3px 8px; border-radius: 5px; border: 1px solid var(--line); background: var(--raised); font: 12.5px var(--font-mono); }
+.seg button[aria-pressed="true"] { background: var(--part); border-color: var(--part); color: var(--surface); font-weight: 600; }
+.row.choice { grid-template-columns: 150px 1fr; }
+
+.mod { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px 24px; }
+.src h3 { margin: 6px 0 2px; font: 600 14px var(--font-body); }
+.src p { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+.slot { display: grid; grid-template-columns: 190px 1fr 44px; gap: 8px; align-items: center; padding: 3px 0; }
+.slot select { padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--raised); font-size: 12.5px; min-width: 0; }
+.slot.off select, .slot.off input[type=number] { color: var(--muted); }
+.slot.changed select { border-color: var(--part); }
+.slot input[type=number] { width: 44px; padding: 3px 2px; text-align: right; font: 12.5px var(--font-mono); border: 1px solid transparent; border-radius: 5px; background: none; -moz-appearance: textfield; }
+.slot input[type=number]::-webkit-inner-spin-button { display: none; }
+
+/* drums: mixer + voice picker */
+.mixer { display: grid; grid-template-columns: minmax(130px, 170px) repeat(3, minmax(150px, 1fr)); gap: 2px 18px; align-items: center; }
+.mixer .hd { font: 500 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-bottom: 4px; }
+.vname { text-align: left; border: 0; background: none; padding: 4px 6px; border-radius: 6px; line-height: 1.2; }
+.vname:hover { background: var(--raised); }
+.vname b { display: block; font-weight: 600; font-size: 13px; }
+.vname span { font-size: 11.5px; color: var(--muted); }
+.vname[aria-current="true"] { background: color-mix(in srgb, var(--part) 14%, transparent); }
+.vname[aria-current="true"] b { color: var(--part); }
+.vname.muted b { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.pair { display: grid; grid-template-columns: 1fr 44px; gap: 6px; align-items: center; }
+.pair input[type=number] { width: 44px; padding: 3px 2px; text-align: right; font: 12.5px var(--font-mono); border: 1px solid transparent; border-radius: 5px; background: none; -moz-appearance: textfield; }
+.pair input[type=number]::-webkit-inner-spin-button { display: none; }
+.pair.changed input[type=number] { color: var(--part); font-weight: 600; }
+.voices { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.voices button { position: relative; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 13px; }
+.voices button[aria-pressed="true"] { background: var(--part); border-color: var(--part); color: var(--surface); }
+.voices button.changed::after { content: ""; position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: var(--part); border: 2px solid var(--surface); }
+.vhead { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 2px; }
+.vhead h2 { margin: 0; font: 700 22px var(--font-display); }
+.vhead span { color: var(--muted); font-size: 13px; }
+
+.toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--fg); color: var(--bg);
+  padding: 9px 16px; border-radius: 8px; font-size: 13.5px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; height: auto; }
+  aside { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  header { flex-wrap: wrap; }
+  main { overflow: visible; }
+}
+</style>
+</head>
+<body data-part="Lead">
+<div class="app">
+  <header>
+    <div class="brand"><small>Orba 1</small>Sound Editor</div>
+    <nav class="parts" aria-label="Part"></nav>
+    <div class="conn" id="conn" role="status"><span class="dot"></span><span id="connText">Connecting…</span></div>
+  </header>
+
+  <aside>
+    <div class="top">
+      <h2>Start from a sound</h2>
+      <input class="search" id="search" type="search" placeholder="Search sounds" aria-label="Search sounds">
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+
+  <main>
+    <div class="titlebar">
+      <div>
+        <div class="eyebrow" id="eyebrow">Lead</div>
+        <h1><span id="soundName">…</span><span class="edited" id="edited" hidden>edited</span></h1>
+      </div>
+      <div class="actions">
+        <button class="btn" id="revertBtn" title="Put this part back the way it was when you opened the editor">Back to how it was</button>
+        <button class="btn primary" id="saveBtn">Save as…</button>
+      </div>
+    </div>
+    <p class="hint">Changes play on your Orba immediately. To keep the sound on the Orba, turn it off with its power button (it saves on power-off).
+      Use <b>Save as…</b> to keep a copy as a file. Double-click a setting's name to put it back to how it was in the sound you started from.</p>
+
+    <div class="banner err" id="errBanner" hidden><span class="grow" id="errText"></span><button class="btn" id="retryBtn">Try again</button></div>
+
+    <div class="banner" id="confirmBanner" hidden>
+      <span class="grow" id="confirmText"></span>
+      <button class="btn primary" id="confirmYes">Load it</button><button class="btn" id="confirmNo">Cancel</button>
+    </div>
+
+    <form class="banner" id="saveForm" hidden>
+      <input class="name" id="saveName" placeholder="Sound name" aria-label="Sound name" maxlength="60" required>
+      <input class="desc" id="saveDesc" placeholder="Description (optional)" aria-label="Description">
+      <button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="saveCancel">Cancel</button>
+      <span class="grow" id="saveMsg" hidden></span>
+      <button class="btn" type="button" id="saveReplace" hidden>Replace it</button>
+    </form>
+
+    <div id="synthView">
+      <nav class="jump" id="jump" aria-label="Sections"></nav>
+      <div class="grid" id="grid"></div>
+    </div>
+    <div id="drumView" hidden></div>
+  </main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const PART_COLORS = { Lead: "var(--lead)", Chords: "var(--chords)", Bass: "var(--bass)", Drums: "var(--drums)" };
+const PART_ORDER = ["Lead", "Chords", "Bass", "Drums"];
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+let schema, sounds = [];
+let part = localStorage.getItem("orbaEditorPart") || "Lead";
+const parts = {};          // part -> { values, base, name, edited }
+const widgets = {};        // param name -> { set(v), row }
+let pendingLoad = null;
+let voice = "Drum0";       // the drum voice whose settings are shown
+
+// ---------- server calls ----------
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json", "X-Orba-Editor": "1" }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(data.error || `HTTP ${r.status}`); e.status = r.status; e.data = data; throw e; }
+  return data;
+}
+
+function setConn(kind, text) { const c = $("conn"); c.className = "conn " + kind; $("connText").textContent = text; }
+function showError(msg) { $("errText").textContent = msg; $("errBanner").hidden = !msg; if (msg) setConn("bad", "Not connected"); }
+let toastTimer;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 3200); }
+
+// ---------- live sending: one request in flight, newest values win ----------
+let pending = {}, pendingPart = null, inflight = null;
+function send(name, value) {
+  if (pendingPart && pendingPart !== part) return;  // never mix parts in one request
+  pendingPart = part; pending[name] = value; pump();
+}
+function pump() {
+  if (inflight || !Object.keys(pending).length) return;
+  const values = pending, p = pendingPart; pending = {}; pendingPart = null;
+  setConn("busy", "Sending…");
+  inflight = api("/api/set", { part: p, values })
+    .then(() => { setConn("ok", connLabel); showError(""); })
+    .catch((e) => { showError(e.message); })
+    .finally(() => { inflight = null; pump(); });
+}
+async function drain() { while (inflight || Object.keys(pending).length) { pump(); await inflight; } }
+let connLabel = "Connected";
+
+// ---------- building the controls ----------
+function fillTrack(input, min, max, v, bipolar) {
+  const pct = (x) => ((x - min) / (max - min) * 100).toFixed(2) + "%";
+  const z = bipolar ? pct(0) : "0%", p = pct(v);
+  const [a, b] = bipolar && v < 0 ? [p, z] : [z, p];
+  input.style.setProperty("--a", a); input.style.setProperty("--b", b);
+}
+
+function makeRange(p, help) {
+  const bipolar = p.kind === "signed";
+  const range = el("input", { type: "range", min: p.min, max: p.max, step: 1, id: "p_" + p.name });
+  const num = el("input", { type: "number", min: p.min, max: p.max, step: 1, ariaLabel: p.label });
+  const label = el("label", { htmlFor: range.id, textContent: p.label, title: (help || p.help || "") + (help || p.help ? "\n" : "") + "Double-click to reset." });
+  const row = el("div", { className: "row" }, label, range, num);
+  const apply = (v, fromUser) => {
+    v = Math.max(p.min, Math.min(p.max, Math.round(+v || 0)));
+    range.value = v; num.value = v; fillTrack(range, p.min, p.max, v, bipolar);
+    if (fromUser) change(p.name, v);
+  };
+  range.addEventListener("input", () => apply(range.value, true));
+  num.addEventListener("change", () => apply(num.value, true));
+  label.addEventListener("dblclick", () => apply(parts[part].base[p.name], true));
+  widgets[p.name] = { set: (v) => apply(v, false), row };
+  return row;
+}
+
+function makeChoice(p) {
+  const seg = el("div", { className: "seg", role: "group", ariaLabel: p.label });
+  const label = el("label", { textContent: p.label, title: (p.help ? p.help + "\n" : "") + "Double-click to reset." });
+  const row = el("div", { className: "row choice" }, label, seg);
+  const btns = p.options.map((o) => {
+    const b = el("button", { type: "button", textContent: o.label, title: exampleTitle(p.name, o.value) });
+    b.addEventListener("click", () => { apply(o.value); change(p.name, o.value); });
+    seg.append(b); return [o.value, b];
+  });
+  const apply = (v) => btns.forEach(([val, b]) => b.setAttribute("aria-pressed", String(val === v)));
+  label.addEventListener("dblclick", () => { const v = parts[part].base[p.name]; apply(v); change(p.name, v); });
+  widgets[p.name] = { set: apply, row };
+  return row;
+}
+
+// Hover text for choices whose meaning isn't known: name some factory sounds that use each value
+let examples = {};
+function exampleTitle(name, v) {
+  const ex = examples[name] && examples[name][v];
+  return ex && ex.length ? "Used by e.g. " + ex.join(", ") : "";
+}
+
+const ENV = { amp: "ampEnv", fenv: "filterEnv", env2: "vca2Env" };
+function envGraph(prefix) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "env"); svg.setAttribute("viewBox", "0 0 300 54"); svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = '<line x1="0" y1="52" x2="300" y2="52"/><path class="fill"/><path class="stroke"/>';
+  const draw = () => {
+    const v = parts[part] ? parts[part].values : null; if (!v) return;
+    const A = v[prefix + "Attack"], D = v[prefix + "Decay"], S = v[prefix + "Sustain"], R = v[prefix + "Release"];
+    const t = (x) => 8 + Math.sqrt(x) * 4.5;  // firmware times grow ~quadratically with the value
+    const top = 4, bot = 52, sy = bot - (S / 255) * (bot - top);
+    let x = 0; const pts = [[0, bot]];
+    x += t(A); pts.push([x, top]); x += t(D); pts.push([x, sy]); x += 50; pts.push([x, sy]); x += t(R); pts.push([x, bot]);
+    const k = 296 / x, d = pts.map(([px, py], i) => (i ? "L" : "M") + (px * k).toFixed(1) + " " + py.toFixed(1)).join(" ");
+    svg.querySelector(".stroke").setAttribute("d", d);
+    svg.querySelector(".fill").setAttribute("d", d + " Z");
+  };
+  return { svg, draw };
+}
+const envDrawers = [];
+
+function buildControls() {
+  const grid = $("grid"), jump = $("jump");
+  const groups = [...schema.groups];
+  const modGroup = { id: "mod", title: "Gestures", help: "What your hand movements do. Each source can drive up to 3 targets; the amount can be negative.", mod: true };
+  groups.splice(groups.findIndex((g) => g.id === "fenv") + 1, 0, modGroup);
+  let cols = null;  // short cards flow in balanced columns; the wide Gestures card sits between two column blocks
+  for (const g of groups) {
+    const card = el("section", { className: "card", id: "g_" + g.id });
+    const chg = el("span", { className: "chg" });
+    card.append(el("h2", {}, g.title, chg));
+    if (g.help) card.append(el("p", { className: "help", textContent: g.help }));
+    if (ENV[g.id]) { const e = envGraph(ENV[g.id]); envDrawers.push(e.draw); card.append(e.svg); }
+    if (g.mod) card.append(buildMod());
+    else for (const p of g.params) card.append(p.kind === "choice" ? makeChoice(p) : makeRange(p));
+    card._names = g.mod ? schema.mod_slots.flatMap((m) => [m.dest, m.weight]) : g.params.map((p) => p.name);
+    card._chg = chg;
+    if (g.mod) { grid.append(card); cols = null; }
+    else { if (!cols) { cols = el("div", { className: "cols" }); grid.append(cols); } cols.append(card); }
+    jump.append(el("a", { href: "#g_" + g.id, textContent: g.title }));
+  }
+}
+
+function buildMod() {
+  const wrap = el("div", { className: "mod" });
+  for (const s of schema.sources) {
+    const box = el("div", { className: "src" }, el("h3", { textContent: s.label }), el("p", { textContent: s.help }));
+    for (const m of schema.mod_slots.filter((m) => m.source === s.id)) {
+      const sel = el("select", { ariaLabel: `${s.label} target ${m.slot}` });
+      for (const d of schema.destinations) sel.append(el("option", { value: d.value, textContent: d.label }));
+      const range = el("input", { type: "range", min: -128, max: 127, step: 1, ariaLabel: `${s.label} amount ${m.slot}` });
+      const num = el("input", { type: "number", min: -128, max: 127, step: 1, ariaLabel: `${s.label} amount ${m.slot}` });
+      const slot = el("div", { className: "slot" }, sel, range, num);
+      const setW = (v, fromUser) => {
+        v = Math.max(-128, Math.min(127, Math.round(+v || 0)));
+        range.value = v; num.value = v; fillTrack(range, -128, 127, v, true);
+        slot.classList.toggle("off", v === 0);
+        if (fromUser) change(m.weight, v);
+      };
+      range.addEventListener("input", () => setW(range.value, true));
+      num.addEventListener("change", () => setW(num.value, true));
+      range.addEventListener("dblclick", () => setW(parts[part].base[m.weight], true));
+      sel.addEventListener("change", () => change(m.dest, +sel.value));
+      widgets[m.weight] = { set: (v) => setW(v, false), row: slot };
+      widgets[m.dest] = { set: (v) => { sel.value = String(v); }, row: slot, sel };
+      box.append(slot);
+    }
+    wrap.append(box);
+  }
+  return wrap;
+}
+
+// ---------- drums ----------
+function pair(p) {
+  // a compact slider + number for the mixer; p: {name, label, kind, min, max}
+  const bipolar = p.kind === "signed";
+  const range = el("input", { type: "range", min: p.min, max: p.max, step: 1, ariaLabel: p.label, title: "Double-click to reset." });
+  const num = el("input", { type: "number", min: p.min, max: p.max, step: 1, ariaLabel: p.label });
+  const box = el("div", { className: "pair" }, range, num);
+  const apply = (v, fromUser) => {
+    v = Math.max(p.min, Math.min(p.max, Math.round(+v || 0)));
+    range.value = v; num.value = v; fillTrack(range, p.min, p.max, v, bipolar);
+    if (fromUser) change(p.name, v);
+  };
+  range.addEventListener("input", () => apply(range.value, true));
+  num.addEventListener("change", () => apply(num.value, true));
+  range.addEventListener("dblclick", () => apply(parts[part].base[p.name], true));
+  widgets[p.name] = { set: (v) => apply(v, false), row: box };
+  return box;
+}
+
+function buildDrums() {
+  const view = $("drumView"), K = schema.kit;
+  // Mixer: level / pan / reverb of all 9 voices
+  const mixer = el("div", { className: "mixer" }, el("div"), ...K.mix.map((m) => el("div", { className: "hd", textContent: m.label })));
+  for (const v of K.voices) {
+    const nameBtn = el("button", { type: "button", className: "vname", title: "Show this voice's settings" }, el("b", { textContent: v.name }), el("span", { textContent: v.hint }));
+    nameBtn.dataset.voice = v.id;
+    nameBtn.addEventListener("click", () => showVoice(v.id, true));
+    mixer.append(nameBtn, ...K.mix.map((m) => pair({ ...m, name: `${v.id}.${m.attr}`, label: `${v.name} ${m.label}` })));
+  }
+  const mixCard = el("section", { className: "card" }, el("h2", {}, "Mixer", el("span", { className: "chg" })),
+    el("p", { className: "help", textContent: "Level, pan and reverb for every voice. A voice at level 0 is silent. Click a voice to edit its sound." }), mixer);
+  mixCard._names = K.voices.flatMap((v) => K.mix.map((m) => `${v.id}.${m.attr}`)); mixCard._chg = mixCard.querySelector(".chg");
+  view.append(mixCard);
+
+  // Voice picker + per-voice cards
+  const picker = el("nav", { className: "voices", ariaLabel: "Voice" });
+  for (const v of K.voices) {
+    const b = el("button", { type: "button", textContent: v.name, title: v.hint });
+    b.dataset.voice = v.id;
+    b.addEventListener("click", () => showVoice(v.id, true));
+    picker.append(b);
+  }
+  const head = el("div", { className: "vhead" }, el("h2", { id: "voiceTitle" }), el("span", { id: "voiceHint" }));
+  view.append(head, picker);
+  for (const v of K.voices) {
+    const cols = el("div", { className: "cols" }); cols.dataset.voiceCards = v.id; cols.hidden = true;
+    for (const g of K.groups[v.kind]) {
+      const card = el("section", { className: "card" }), chg = el("span", { className: "chg" });
+      card.append(el("h2", {}, g.title, chg));
+      if (g.help) card.append(el("p", { className: "help", textContent: g.help }));
+      for (const q of g.params) {
+        const p = { ...q, name: `${v.id}.${q.attr}` };
+        card.append(p.kind === "choice" ? makeChoice(p) : makeRange(p));
+      }
+      card._names = g.params.map((q) => `${v.id}.${q.attr}`); card._chg = chg;
+      cols.append(card);
+    }
+    view.append(cols);
+  }
+}
+
+function showVoice(id, scroll) {
+  if (!schema || !schema.kit) return;
+  const v = schema.kit.voices.find((x) => x.id === id) || schema.kit.voices[0];
+  voice = v.id;
+  $("voiceTitle").textContent = v.name; $("voiceHint").textContent = v.hint;
+  document.querySelectorAll("[data-voice-cards]").forEach((c) => c.hidden = c.dataset.voiceCards !== v.id);
+  document.querySelectorAll("[data-voice]").forEach((b) => {
+    if (b.closest(".voices")) b.setAttribute("aria-pressed", String(b.dataset.voice === v.id));
+    else b.setAttribute("aria-current", String(b.dataset.voice === v.id));
+  });
+  if (scroll) $("voiceTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ---------- state ----------
+function change(name, v) {
+  const s = parts[part]; if (!s) return;
+  s.values[name] = v; s.edited = true;
+  send(name, v);
+  refreshMarks();
+}
+
+function refreshMarks() {
+  const s = parts[part]; if (!s) return;
+  for (const [name, w] of Object.entries(widgets)) {
+    if (!(name in s.values) || name.endsWith("Destination")) continue;
+    const isMod = name.endsWith("Weight") && name.startsWith("modSource");
+    const changed = s.values[name] !== s.base[name] || (isMod && s.values[name.replace("Weight", "Destination")] !== s.base[name.replace("Weight", "Destination")]);
+    w.row.classList.toggle("changed", changed);
+  }
+  for (const card of document.querySelectorAll(".card")) {
+    if (!card._names) continue;
+    const n = card._names.filter((k) => k in s.values && s.values[k] !== s.base[k]).length;
+    card._chg.textContent = n ? `${n} changed` : "";
+  }
+  if (part === "Drums") {
+    for (const b of document.querySelectorAll("[data-voice]")) {
+      const keys = Object.keys(s.values).filter((k) => k.startsWith(b.dataset.voice + "."));
+      if (b.tagName === "BUTTON" && b.closest(".voices")) b.classList.toggle("changed", keys.some((k) => s.values[k] !== s.base[k]));
+      if (b.classList.contains("vname")) b.classList.toggle("muted", s.values[b.dataset.voice + ".level"] === 0);
+    }
+  }
+  $("edited").hidden = !s.edited;
+  if (part !== "Drums") envDrawers.forEach((d) => d());
+}
+
+function render() {
+  const s = parts[part];
+  document.body.dataset.part = part;
+  $("eyebrow").textContent = part;
+  document.querySelectorAll(".parts button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.part === part)));
+  $("soundName").textContent = s ? (s.name || (part === "Drums" ? "Current drum kit" : "Current " + part + " sound")) : "…";
+  $("synthView").hidden = part === "Drums"; $("drumView").hidden = part !== "Drums";
+  if (s) for (const [name, w] of Object.entries(widgets)) if (name in s.values) w.set(s.values[name]);
+  showVoice(voice);
+  refreshMarks();
+  renderList();
+}
+
+async function loadPart(p) {
+  await drain();
+  part = p; localStorage.setItem("orbaEditorPart", p);
+  if (!parts[p]) {
+    setConn("busy", "Reading " + p + "…");
+    try {
+      const st = await api("/api/state?part=" + p);
+      parts[p] = { values: st.values, base: { ...st.values }, name: st.name, edited: false };
+      connLabel = "Connected on " + (st.port || "USB"); setConn("ok", connLabel); showError("");
+    } catch (e) { render(); return showError(e.message); }
+  }
+  render();
+}
+
+// ---------- sound list ----------
+function renderList() {
+  const q = $("search").value.trim().toLowerCase(), list = $("list"); list.textContent = "";
+  const match = (e) => !q || e.name.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q);
+  const cur = parts[part] && parts[part].name;
+  const drums = part === "Drums", pool = sounds.filter((e) => !!e.kit === drums && match(e));
+  const sections = drums ? [
+    ["My kits", pool.filter((e) => e.mine), "Nothing saved yet. Use Save as… to keep a kit."],
+    ["Kits for Orba 1", pool.filter((e) => !e.mine && e.compatible)],
+    ["Need recorded samples (sparse on Orba 1)", pool.filter((e) => !e.mine && !e.compatible)],
+  ] : [
+    ["My sounds", pool.filter((e) => e.mine), "Nothing saved yet. Use Save as… to keep a sound."],
+    ["Made for " + part, pool.filter((e) => !e.mine && e.mode === part)],
+    ["From other parts", pool.filter((e) => !e.mine && e.mode !== part)],
+  ];
+  for (const [title, items, empty] of sections) {
+    if (!items.length && (q || !empty)) continue;
+    list.append(el("h3", { textContent: `${title} (${items.length})` }));
+    if (!items.length) list.append(el("div", { className: "none", textContent: empty }));
+    for (const e of items) {
+      const b = el("button", { className: "snd", title: e.desc },
+        el("div", { className: "n", textContent: e.name }),
+        el("div", { className: "m", textContent: e.kit
+          ? [e.mine ? "saved kit" : "", e.audible === 9 ? "9 synth voices" : `${e.audible} of 9 synth voices`].filter(Boolean).join(" · ")
+          : [e.mine ? "saved " + e.mode : e.mode, e.sampled ? "sample-era" : ""].filter(Boolean).join(" · ") }));
+      if (cur === e.name) b.setAttribute("aria-current", "true");
+      b.addEventListener("click", () => askLoad(e));
+      list.append(b);
+    }
+  }
+  if (!list.children.length) list.append(el("div", { className: "none", textContent: "No sounds match." }));
+}
+
+function askLoad(e) {
+  const s = parts[part]; if (!s) return;
+  if (!s.edited) return doLoad(e);
+  pendingLoad = e;
+  $("confirmText").textContent = `Load “${e.name}” into ${part}? Your unsaved changes to this sound will be replaced.`;
+  $("confirmBanner").hidden = false;
+}
+
+async function doLoad(e) {
+  $("confirmBanner").hidden = true; pendingLoad = null;
+  await drain();
+  setConn("busy", "Loading " + e.name + "…");
+  try {
+    const st = await api("/api/load", { part, id: e.id, mine: e.mine, name: e.name });
+    parts[part] = { values: st.values, base: { ...st.values }, name: e.name, edited: false };
+    setConn("ok", connLabel); showError(""); toast(`${e.name} is now on your Orba's ${part}.`);
+  } catch (err) { showError(err.message); }
+  render();
+}
+
+// ---------- save / revert ----------
+function openSave() {
+  const s = parts[part]; if (!s) return;
+  $("saveForm").hidden = false; $("saveMsg").hidden = true; $("saveReplace").hidden = true;
+  $("saveName").value = s.name && s.edited ? "My " + s.name : (s.name || "");
+  $("saveName").focus(); $("saveName").select();
+}
+async function doSave(overwrite) {
+  await drain();
+  const name = $("saveName").value.trim(); if (!name) return;
+  try {
+    const r = await api("/api/save", { part, name, description: $("saveDesc").value, overwrite });
+    const s = parts[part]; s.name = r.name; s.base = { ...s.values }; s.edited = false;
+    $("saveForm").hidden = true; $("saveDesc").value = "";
+    sounds = await api("/api/sounds"); render();
+    toast(`Saved “${r.name}” to ${part === "Drums" ? "my-sounds\\drums" : "my-sounds"}.`);
+  } catch (e) {
+    if (e.status === 409) { $("saveMsg").textContent = `A saved sound with that name already exists.`; $("saveMsg").hidden = false; $("saveReplace").hidden = false; }
+    else showError(e.message);
+  }
+}
+async function doRevert() {
+  await drain();
+  try {
+    const st = await api("/api/revert", { part });
+    parts[part] = { values: st.values, base: { ...st.values }, name: null, edited: false };
+    showError(""); toast(`${part} is back to how it was when you opened the editor.`);
+  } catch (e) { showError(e.message); }
+  render();
+}
+
+// ---------- start ----------
+async function start() {
+  for (const p of PART_ORDER) {
+    const b = el("button", { type: "button" }, el("i"), p); b.dataset.part = p; b.style.setProperty("--c", PART_COLORS[p]);
+    b.addEventListener("click", () => loadPart(p));
+    document.querySelector(".parts").append(b);
+  }
+  try {
+    [schema, sounds] = await Promise.all([api("/api/schema"), api("/api/sounds")]);
+  } catch (e) { return showError("The editor's helper program isn't running. Start it again with sound_editor.py."); }
+  examples = schema.examples || {};
+  buildControls();
+  buildDrums();
+  $("search").addEventListener("input", renderList);
+  $("saveBtn").addEventListener("click", openSave);
+  $("saveCancel").addEventListener("click", () => $("saveForm").hidden = true);
+  $("saveForm").addEventListener("submit", (e) => { e.preventDefault(); doSave(false); });
+  $("saveReplace").addEventListener("click", () => doSave(true));
+  $("revertBtn").addEventListener("click", doRevert);
+  $("confirmYes").addEventListener("click", () => pendingLoad && doLoad(pendingLoad));
+  $("confirmNo").addEventListener("click", () => { $("confirmBanner").hidden = true; pendingLoad = null; });
+  $("retryBtn").addEventListener("click", () => { showError(""); delete parts[part]; loadPart(part); });
+  await loadPart(PART_ORDER.includes(part) ? part : "Lead");
+}
+start();
+</script>
+</body>
+</html>
